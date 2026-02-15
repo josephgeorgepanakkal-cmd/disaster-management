@@ -1,0 +1,105 @@
+#include <DHT.h>
+
+// ---------- Pin Definitions ----------
+#define TRIG_PIN 6
+#define ECHO_PIN 7
+#define DHT_PIN 8
+#define IR_PIN 9
+#define BUZZER_PIN 25
+
+#define DHTTYPE DHT11
+
+DHT dht(DHT_PIN, DHTTYPE);
+
+float distance;
+float temperature;
+float humidity;
+int irStatus;
+
+int floodLevel = 20;
+
+// ---------- Setup ----------
+void setup()
+{
+  Serial.begin(9600);
+
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(IR_PIN, INPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+
+  digitalWrite(BUZZER_PIN, LOW);
+
+  dht.begin();
+
+  Serial.println("Flood & Landslide Detection System Started");
+}
+
+// ---------- Distance Function ----------
+float getDistance()
+{
+  long duration;
+
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(TRIG_PIN, LOW);
+
+  duration = pulseIn(ECHO_PIN, HIGH);
+
+  float dist = duration * 0.034 / 2;
+
+  return dist;
+}
+
+// ---------- Loop ----------
+void loop()
+{
+  distance = getDistance();
+  temperature = dht.readTemperature();
+  humidity = dht.readHumidity();
+  irStatus = digitalRead(IR_PIN);
+
+  Serial.println("------ SENSOR DATA ------");
+
+  Serial.print("Water Level Distance: ");
+  Serial.print(distance);
+  Serial.println(" cm");
+
+  Serial.print("Temperature: ");
+  Serial.print(temperature);
+  Serial.println(" C");
+
+  Serial.print("Humidity: ");
+  Serial.print(humidity);
+  Serial.println(" %");
+
+  Serial.print("IR Sensor: ");
+
+  if(irStatus == 0)
+  {
+    Serial.println("LANDSLIDE DETECTED");
+  }
+  else
+  {
+    Serial.println("NORMAL");
+  }
+
+  if(distance < floodLevel || irStatus == 0)
+  {
+    digitalWrite(BUZZER_PIN, HIGH);
+    Serial.println("ALERT: FLOOD / LANDSLIDE RISK");
+  }
+  else
+  {
+    digitalWrite(BUZZER_PIN, LOW);
+    Serial.println("SAFE");
+  }
+
+  Serial.println("--------------------------");
+
+  delay(1000);
+} 
